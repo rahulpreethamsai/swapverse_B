@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import API from "../services/api";
@@ -43,8 +43,11 @@ function SwapPage() {
     
     const [reviewModal, setReviewModal] = useState<{ isOpen: boolean, swapId: string, toUserId: string } | null>(null);
     const [disputeModal, setDisputeModal] = useState<{ isOpen: boolean, swapId: string } | null>(null);
+    
+    // Tracks which swaps have been reviewed by the current user
+    const [reviewedSwaps, setReviewedSwaps] = useState<{[key: string]: boolean}>({});
 
-    async function fetchUserSwaps() {
+    const fetchSwapData = useCallback(async () => { 
         if (!user) {
             setLoading(false);
             setError("Please log in to view your swaps.");
@@ -52,20 +55,52 @@ function SwapPage() {
         }
         setLoading(true);
         try {
-            const { data } = await API.get('/swaps/my-swaps'); 
-            setAllSwaps(data.swaps || []);
+            // 1. Fetch Swaps
+            const { data: swapData } = await API.get('/swaps/my-swaps'); 
+            const fetchedSwaps = swapData.swaps || [];
+
+            // 2. Fetch Review Status for Persistence
+            let initialReviewedStatus: {[key: string]: boolean} = {};
+            try {
+                // NOTE: This assumes a backend endpoint exists that returns the IDs of swaps 
+                // the current user has already reviewed. (e.g., /reviews/reviewed-swaps)
+                const { data: reviewedData } = await API.get(`/reviews/reviewed-swaps`); 
+                
+                // Assuming reviewedData.reviewedSwapIds is an array of swap IDs
+                if (reviewedData && Array.isArray(reviewedData.reviewedSwapIds)) {
+                     reviewedData.reviewedSwapIds.forEach((swapId: string) => {
+                        initialReviewedStatus[swapId] = true;
+                    });
+                }
+            } catch(e) {
+                // Log and proceed if the persistence check fails
+                console.warn("Failed to fetch initial review status for persistence.", e);
+            }
+
+            setReviewedSwaps(initialReviewedStatus);
+            setAllSwaps(fetchedSwaps);
             setError('');
+
         } catch (err: any) {
             console.error(err);
             setError(err.response?.data?.message || "Failed to fetch swap data.");
         } finally {
             setLoading(false);
         }
-    }
+    }, [user]);
 
     useEffect(() => {
-        fetchUserSwaps();
-    }, [user]);
+        fetchSwapData();
+    }, [fetchSwapData]); 
+
+    // Handler for when the review is submitted successfully from the modal
+    const handleReviewSubmitted = (swapId: string) => {
+        // Mark the swap as reviewed instantly in the UI
+        setReviewedSwaps(prev => ({ ...prev, [swapId]: true }));
+        setReviewModal(null); // Close modal
+        // Trigger a full fetch to update the trust score on the Profile page
+        fetchSwapData(); 
+    };
 
     const handleSwapAction = async (swapId: string, actionType: 'accept' | 'cancel' | 'confirmPickup' | 'confirmReturn' | 'finish') => {
         if (!window.confirm(`Are you sure you want to perform the action: ${actionType}?`)) return;
@@ -78,7 +113,7 @@ function SwapPage() {
             
             alert(data.message);
 
-            await fetchUserSwaps(); 
+            await fetchSwapData(); 
 
         } catch (err: any) {
             alert(err.response?.data?.message || `Failed to ${actionType} swap.`);
@@ -161,8 +196,7 @@ function SwapPage() {
                                 const partnerId = isOwner ? swap.fromUserId._id : swap.toUserId._id;
                                 const partnerName = isOwner ? swap.fromUserId.name : swap.toUserId.name;
                                 
-                           
-                                const isReadyForReview = swap.status === 'closed' && isProposer;
+                                
                                 const canBeDisputed = ['in_escrow', 'picked_up', 'returned'].includes(swap.status);
                                 
                                 return (
@@ -202,14 +236,19 @@ function SwapPage() {
 
                                         <div className="mt-4 flex gap-3 justify-end">
                                   
-                                            {isReadyForReview && (
-                                                <button 
-                                                    onClick={() => setReviewModal({ isOpen: true, swapId: swap._id, toUserId: partnerId })}
-                                                    className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 transition"
-                                                >
-                                                    Leave Review
-                                                </button>
-                                            )}
+                                            {/* Conditional rendering for review status */}
+                                            {swap.status === 'closed' && isProposer ? (
+                                                reviewedSwaps[swap._id] ? (
+                                                    <span className="bg-green-700 text-white px-4 py-2 rounded-md font-semibold">Review Submitted ✅</span>
+                                                ) : (
+                                                    <button 
+                                                        onClick={() => setReviewModal({ isOpen: true, swapId: swap._id, toUserId: partnerId })}
+                                                        className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 transition"
+                                                    >
+                                                        Leave Review
+                                                    </button>
+                                                )
+                                            ) : null}
 
                                             {canBeDisputed && (
                                                 <button 
@@ -274,14 +313,14 @@ function SwapPage() {
                     swapId={reviewModal.swapId}
                     toUserId={reviewModal.toUserId}
                     onClose={() => setReviewModal(null)}
-                    onReviewSubmitted={fetchUserSwaps}
+                    onReviewSubmitted={() => handleReviewSubmitted(reviewModal.swapId)}
                 />
             )}
             {disputeModal?.isOpen && (
                 <DisputeForm
                     swapId={disputeModal.swapId}
                     onClose={() => setDisputeModal(null)}
-                    onDisputeSubmitted={fetchUserSwaps}
+                    onDisputeSubmitted={fetchSwapData}
                 />
             )}
         </div>

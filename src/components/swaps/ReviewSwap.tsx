@@ -20,7 +20,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ swapId, toUserId, onClose, onRe
         setLoading(true);
 
         try {
-            await API.post('/review', {
+            await API.post('/reviews', {
                 swapId,
                 toUserId,
                 rating: Number(rating),

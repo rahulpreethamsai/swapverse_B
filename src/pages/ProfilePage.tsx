@@ -13,7 +13,7 @@ interface Review {
 
 function Profile() {
     const { user, logout } = useAuth();
-    const [trustScore, setTrustScore] = useState(0);
+    const [trustScore, setTrustScore] = useState(user?.trust?.score || 0);
     const [kycImage, setKycImage] = useState<string | null>(null);
     const [uploadMsg, setUploadMsg] = useState("");
     const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -24,18 +24,21 @@ function Profile() {
     const [reviewsLoading, setReviewsLoading] = useState(true);
 
     useEffect(() => {
-        let score = 0;
+
         const targetScore = user?.trust?.score || 50; 
+        if (trustScore === targetScore) return;
+        let score = 0;
         const interval = setInterval(() => {
             if (score < targetScore) {
                 score += 1;
                 setTrustScore(score);
             } else {
                 clearInterval(interval);
+                setTrustScore(targetScore);
             }
         }, 40);
         return () => clearInterval(interval);
-    }, [user]);
+    }, [user?.trust?.score]);
 
     useEffect(() => {
         const savedProfile = localStorage.getItem("profileImage");
@@ -51,7 +54,7 @@ function Profile() {
         if (!user) return;
         async function fetchReviews() {
             try {
-                const { data } = await API.get(`/review/${user?._id}`); 
+                const { data } = await API.get(`/reviews/${user?._id}`); 
                 setReviews(data || []); 
             } catch (e) {
                 console.error("Failed to fetch reviews", e);
