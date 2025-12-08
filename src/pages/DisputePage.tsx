@@ -13,6 +13,8 @@ interface Dispute {
     createdAt: string;
 }
 
+const POLLING_INTERVAL = 10000;
+
 function DisputePage() {
     const { user } = useAuth();
     const [disputes, setDisputes] = useState<Dispute[]>([]);
@@ -40,7 +42,14 @@ function DisputePage() {
     }
 
     useEffect(() => {
+        if (!isAdmin) {
+            setLoading(false);
+            return;
+        }
         fetchDisputes();
+        const intervalId = setInterval(fetchDisputes , POLLING_INTERVAL);
+        return () => clearInterval(intervalId);
+        
     }, [user]);
 
     const handleResolve = async (id: string) => {

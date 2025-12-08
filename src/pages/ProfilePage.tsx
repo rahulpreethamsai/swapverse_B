@@ -19,6 +19,8 @@ function Profile() {
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [profileMsg, setProfileMsg] = useState("");
     
+    // NEW STATE for dispute count
+    const [activeDisputesCount, setActiveDisputesCount] = useState(0); 
  
     const [reviews, setReviews] = useState<Review[]>([]);
     const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -52,6 +54,7 @@ function Profile() {
 
     useEffect(() => {
         if (!user) return;
+        
         async function fetchReviews() {
             try {
                 const { data } = await API.get(`/reviews/${user?._id}`); 
@@ -62,7 +65,21 @@ function Profile() {
                 setReviewsLoading(false);
             }
         }
+        
+        // FUNCTION TO FETCH ACTIVE DISPUTE COUNT
+        async function fetchActiveDisputes() {
+            try {
+                // Calls the new backend endpoint
+                const { data } = await API.get(`/dispute/my-disputes`); 
+                setActiveDisputesCount(data.count || 0);
+            } catch (e) {
+                console.error("Failed to fetch active disputes", e);
+            }
+        }
+        
+        // Fetch both reviews and disputes on user change
         fetchReviews();
+        fetchActiveDisputes(); 
     }, [user]);
 
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,10 +253,16 @@ function Profile() {
                         Disputes & Admin Access
                     </h2>
                     <div className="text-gray-300 space-y-2">
-                        <p>You have 0 disputes currently raised.</p>
+                        {/* UPDATED: Display fetched count and links */}
+                        <p>You have <span className="font-bold text-red-400">{activeDisputesCount}</span> disputes currently in progress.</p>
                         {user.role === 'admin' && (
                             <Link to="/escrow" className="text-red-400 hover:underline mt-2 block font-semibold">
                                 Go to Admin Dispute Board
+                            </Link>
+                        )}
+                         {activeDisputesCount > 0 && (
+                            <Link to="/swaps" className="text-yellow-400 hover:underline mt-2 block font-semibold">
+                                View details on Swap Dashboard
                             </Link>
                         )}
                     </div>

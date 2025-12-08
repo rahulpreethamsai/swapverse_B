@@ -157,7 +157,7 @@ function MyItemsPage() {
                                             key={item._id}
                                             className="bg-gray-800 rounded-xl overflow-hidden shadow-lg transition-all hover:shadow-white/20"
                                         >
-                                            <Link to={`/itemDetails/${item._id}`}>
+                                            <Link to={`/items/${item._id}`}>
                                                 <img
                                                     src={item.images?.[0]}
                                                     alt={item.name}

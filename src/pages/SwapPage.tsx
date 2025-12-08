@@ -62,11 +62,10 @@ function SwapPage() {
             // 2. Fetch Review Status for Persistence
             let initialReviewedStatus: {[key: string]: boolean} = {};
             try {
-                // NOTE: This assumes a backend endpoint exists that returns the IDs of swaps 
-                // the current user has already reviewed. (e.g., /reviews/reviewed-swaps)
+                // Fetch swap IDs reviewed by the current user
                 const { data: reviewedData } = await API.get(`/reviews/reviewed-swaps`); 
                 
-                // Assuming reviewedData.reviewedSwapIds is an array of swap IDs
+                // Populate the reviewedSwaps state
                 if (reviewedData && Array.isArray(reviewedData.reviewedSwapIds)) {
                      reviewedData.reviewedSwapIds.forEach((swapId: string) => {
                         initialReviewedStatus[swapId] = true;
@@ -95,10 +94,10 @@ function SwapPage() {
 
     // Handler for when the review is submitted successfully from the modal
     const handleReviewSubmitted = (swapId: string) => {
-        // Mark the swap as reviewed instantly in the UI
+        // Mark the swap as reviewed instantly in the UI (User Request)
         setReviewedSwaps(prev => ({ ...prev, [swapId]: true }));
         setReviewModal(null); // Close modal
-        // Trigger a full fetch to update the trust score on the Profile page
+        // Trigger a full fetch to update the list if necessary (e.g., trust score will be updated via AuthContext refresh)
         fetchSwapData(); 
     };
 
@@ -125,8 +124,9 @@ function SwapPage() {
     const filters = {
         incoming: allSwaps.filter(s => s.toUserId._id === user?._id && s.status === 'proposed'),
         outgoing: allSwaps.filter(s => s.fromUserId._id === user?._id && s.status === 'proposed'),
-        active: allSwaps.filter(s => ['in_escrow', 'picked_up', 'returned'].includes(s.status)),
-        history: allSwaps.filter(s => ['closed', 'cancelled', 'disputed'].includes(s.status)),
+        // Include disputed swaps in 'active' tab for user tracking
+        active: allSwaps.filter(s => ['in_escrow', 'picked_up', 'returned', 'disputed'].includes(s.status)),
+        history: allSwaps.filter(s => ['closed', 'cancelled'].includes(s.status)),
     };
 
     if (loading) {
@@ -193,8 +193,8 @@ function SwapPage() {
                             currentList.map(swap => {
                                 const isOwner = swap.toUserId._id === user._id;
                                 const isProposer = swap.fromUserId._id === user._id;
-                                const partnerId = isOwner ? swap.fromUserId._id : swap.toUserId._id;
-                                const partnerName = isOwner ? swap.fromUserId.name : swap.toUserId.name;
+                                // The ID of the user the current user is reviewing
+                                const reviewTargetId = isProposer ? swap.toUserId._id : swap.fromUserId._id; 
                                 
                                 
                                 const canBeDisputed = ['in_escrow', 'picked_up', 'returned'].includes(swap.status);
@@ -210,9 +210,9 @@ function SwapPage() {
                                         <div className="flex justify-between items-start border-b border-gray-600 pb-3 mb-3">
                                             <div className="text-sm">
                                                 {isOwner ? (
-                                                    <p className="text-gray-400">Proposal from: <span className="font-semibold text-white">{partnerName}</span></p>
+                                                    <p className="text-gray-400">Proposal from: <span className="font-semibold text-white">{swap.fromUserId.name}</span></p>
                                                 ) : (
-                                                    <p className="text-gray-400">Targeting: <span className="font-semibold text-white">{partnerName}</span></p>
+                                                    <p className="text-gray-400">Targeting: <span className="font-semibold text-white">{swap.toUserId.name}</span></p>
                                                 )}
                                                 <p className="text-xs text-gray-500">Dates: {new Date(swap.startDate).toLocaleDateString()} to {new Date(swap.endDate).toLocaleDateString()}</p>
                                             </div>
@@ -237,12 +237,12 @@ function SwapPage() {
                                         <div className="mt-4 flex gap-3 justify-end">
                                   
                                             {/* Conditional rendering for review status */}
-                                            {swap.status === 'closed' && isProposer ? (
+                                            {swap.status === 'closed' && (isProposer || isOwner) ? (
                                                 reviewedSwaps[swap._id] ? (
                                                     <span className="bg-green-700 text-white px-4 py-2 rounded-md font-semibold">Review Submitted ✅</span>
                                                 ) : (
                                                     <button 
-                                                        onClick={() => setReviewModal({ isOpen: true, swapId: swap._id, toUserId: partnerId })}
+                                                        onClick={() => setReviewModal({ isOpen: true, swapId: swap._id, toUserId: reviewTargetId })}
                                                         className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 transition"
                                                     >
                                                         Leave Review

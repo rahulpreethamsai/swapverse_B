@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import API from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface ReviewFormProps {
     swapId: string;
@@ -13,6 +14,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ swapId, toUserId, onClose, onRe
     const [comment, setComment] = useState<string>('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+
+    const {login} = useAuth();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,6 +31,13 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ swapId, toUserId, onClose, onRe
             });
 
             alert('Review submitted successfully! Thank you for your feedback.');
+            try {
+                const { data: meData } = await API.get('/auth/me');
+                login(meData.user); 
+            } catch (profileError) {
+                console.error("Failed to refresh user profile after review:", profileError);
+
+            }
             onReviewSubmitted();
             onClose();
         } catch (err: any) {

@@ -55,8 +55,7 @@ const DisputeForm: React.FC<DisputeFormProps> = ({ swapId, onClose, onDisputeSub
 
         try {
 
-            await API.post('/disputes', {
-                swapId,
+            await API.post(`/swaps/${swapId}/raiseDispute`, {
                 evidence: evidenceArray
             });
 
