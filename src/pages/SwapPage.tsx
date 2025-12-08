@@ -43,8 +43,7 @@ function SwapPage() {
     
     const [reviewModal, setReviewModal] = useState<{ isOpen: boolean, swapId: string, toUserId: string } | null>(null);
     const [disputeModal, setDisputeModal] = useState<{ isOpen: boolean, swapId: string } | null>(null);
-    
-    // Tracks which swaps have been reviewed by the current user
+
     const [reviewedSwaps, setReviewedSwaps] = useState<{[key: string]: boolean}>({});
 
     const fetchSwapData = useCallback(async () => { 
@@ -55,24 +54,20 @@ function SwapPage() {
         }
         setLoading(true);
         try {
-            // 1. Fetch Swaps
+           
             const { data: swapData } = await API.get('/swaps/my-swaps'); 
             const fetchedSwaps = swapData.swaps || [];
 
-            // 2. Fetch Review Status for Persistence
             let initialReviewedStatus: {[key: string]: boolean} = {};
             try {
-                // Fetch swap IDs reviewed by the current user
                 const { data: reviewedData } = await API.get(`/reviews/reviewed-swaps`); 
                 
-                // Populate the reviewedSwaps state
                 if (reviewedData && Array.isArray(reviewedData.reviewedSwapIds)) {
                      reviewedData.reviewedSwapIds.forEach((swapId: string) => {
                         initialReviewedStatus[swapId] = true;
                     });
                 }
             } catch(e) {
-                // Log and proceed if the persistence check fails
                 console.warn("Failed to fetch initial review status for persistence.", e);
             }
 
@@ -92,12 +87,9 @@ function SwapPage() {
         fetchSwapData();
     }, [fetchSwapData]); 
 
-    // Handler for when the review is submitted successfully from the modal
     const handleReviewSubmitted = (swapId: string) => {
-        // Mark the swap as reviewed instantly in the UI (User Request)
         setReviewedSwaps(prev => ({ ...prev, [swapId]: true }));
-        setReviewModal(null); // Close modal
-        // Trigger a full fetch to update the list if necessary (e.g., trust score will be updated via AuthContext refresh)
+        setReviewModal(null);
         fetchSwapData(); 
     };
 
@@ -124,7 +116,7 @@ function SwapPage() {
     const filters = {
         incoming: allSwaps.filter(s => s.toUserId._id === user?._id && s.status === 'proposed'),
         outgoing: allSwaps.filter(s => s.fromUserId._id === user?._id && s.status === 'proposed'),
-        // Include disputed swaps in 'active' tab for user tracking
+    
         active: allSwaps.filter(s => ['in_escrow', 'picked_up', 'returned', 'disputed'].includes(s.status)),
         history: allSwaps.filter(s => ['closed', 'cancelled'].includes(s.status)),
     };
@@ -193,7 +185,7 @@ function SwapPage() {
                             currentList.map(swap => {
                                 const isOwner = swap.toUserId._id === user._id;
                                 const isProposer = swap.fromUserId._id === user._id;
-                                // The ID of the user the current user is reviewing
+                              
                                 const reviewTargetId = isProposer ? swap.toUserId._id : swap.fromUserId._id; 
                                 
                                 
@@ -236,7 +228,7 @@ function SwapPage() {
 
                                         <div className="mt-4 flex gap-3 justify-end">
                                   
-                                            {/* Conditional rendering for review status */}
+                                         
                                             {swap.status === 'closed' && (isProposer || isOwner) ? (
                                                 reviewedSwaps[swap._id] ? (
                                                     <span className="bg-green-700 text-white px-4 py-2 rounded-md font-semibold">Review Submitted ✅</span>

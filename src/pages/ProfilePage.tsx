@@ -17,9 +17,8 @@ function Profile() {
     const [kycImage, setKycImage] = useState<string | null>(null);
     const [uploadMsg, setUploadMsg] = useState("");
     const [profileImage, setProfileImage] = useState<string | null>(null);
-    const [profileMsg, setProfileMsg] = useState("");
+    const [profileMsg, setProfileMsg] =useState("");
     
-    // NEW STATE for dispute count
     const [activeDisputesCount, setActiveDisputesCount] = useState(0); 
  
     const [reviews, setReviews] = useState<Review[]>([]);
@@ -66,18 +65,14 @@ function Profile() {
             }
         }
         
-        // FUNCTION TO FETCH ACTIVE DISPUTE COUNT
         async function fetchActiveDisputes() {
             try {
-                // Calls the new backend endpoint
                 const { data } = await API.get(`/dispute/my-disputes`); 
                 setActiveDisputesCount(data.count || 0);
             } catch (e) {
                 console.error("Failed to fetch active disputes", e);
             }
         }
-        
-        // Fetch both reviews and disputes on user change
         fetchReviews();
         fetchActiveDisputes(); 
     }, [user]);
@@ -253,7 +248,7 @@ function Profile() {
                         Disputes & Admin Access
                     </h2>
                     <div className="text-gray-300 space-y-2">
-                        {/* UPDATED: Display fetched count and links */}
+                        
                         <p>You have <span className="font-bold text-red-400">{activeDisputesCount}</span> disputes currently in progress.</p>
                         {user.role === 'admin' && (
                             <Link to="/escrow" className="text-red-400 hover:underline mt-2 block font-semibold">
