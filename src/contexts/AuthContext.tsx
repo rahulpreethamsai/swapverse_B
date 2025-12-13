@@ -1,21 +1,22 @@
-import { createContext, useState, useEffect, useContext} from 'react';
+import  { createContext, useState, useEffect, useContext} from 'react';
 import type { ReactNode } from 'react';
 
-interface User {
+interface UserData {
   _id: string;
   name: string;
   email: string;
-  role: "admin" | "user";
+  token: string;
+  role?: "admin" | "user" | string;
   phone?: string;
-  location?: { city: string };
-  kycStatus: "pending" | "verified" | "rejected";
-  trust: { score: number; totalRaters: number; incidents: number };
-  badges: string[];
+  location?: string | { city: string }; 
+  kycStatus?: "pending" | "verified" | "rejected";
+  trust?: { score: number; totalRaters: number; incidents: number }; 
+  badges?: string[];
 }
 
 interface AuthContextType {
-  user: User | null;
-  login: (userData: User) => void;
+  user: UserData | null;
+  login: (userData: UserData) => void;
   logout: () => void;
   isLoggedIn: boolean;
 }
@@ -27,21 +28,23 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserData | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       try {
-        setUser(JSON.parse(storedUser) as User);
-      } catch (e) {
+        
+        const parsedUser: UserData = JSON.parse(storedUser);
+        setUser(parsedUser);
+      } catch(e) {
         console.error("Failed to parse user from localStorage", e);
         localStorage.removeItem('user');
       }
     }
   }, []);
 
-  const login = (userData: User) => {
+  const login = (userData: UserData) => {
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   };
