@@ -1,176 +1,116 @@
-import type { ChangeEvent, FormEvent } from "react";
-import { useState } from "react";
-import { useAuth } from "../../contexts/AuthContext";
-import API from "../../services/api";
-import { useNavigate } from "react-router-dom";
-import { AxiosError } from "axios"; 
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import API from '../../services/api';
+import { AxiosError } from 'axios';
 
-
-interface UserData {
-  _id: string;
-  name: string;
-  email: string;
-  token: string;
-}
-
-interface RegisterData {
-  name: string;
-  email: string;
-  phone: string;
-  passwordHash: string;
-  location: string;
-}
-
-interface LoginData {
-  email: string;
-  passwordHash: string;
-}
 
 const getErrorMessage = (err: AxiosError | any): string => {
     const responseData = err.response?.data;
-    let errorMessage = 'Failed to connect to the server or an unknown error occurred.';
+    let errorMessage = 'An unknown error occurred during submission.';
 
     if (!responseData) {
-       
         return 'Network Error: Could not reach the server.';
     }
 
     if (typeof responseData === 'string') {
-        
+  
         errorMessage = responseData;
-    } else if (responseData && typeof responseData === 'object' && responseData.message) {
-        
+    } else if (responseData.message && typeof responseData.message === 'string') {
+       
         errorMessage = responseData.message;
     } else if (typeof responseData === 'object' && responseData !== null) {
-       
-        const errorDetails = Object.values(responseData)
-            .filter(value => typeof value === 'string' && value.length > 0)
+      
+        const errorDetails = Object.keys(responseData)
+            .map(key => `${key}: ${responseData[key]}`)
             .join(' | ');
-       
-        errorMessage = errorDetails || 'An unexpected validation error occurred. Check browser console for details.';
+    
+            
+        errorMessage = errorDetails || 'A validation error occurred. Check input fields.';
     }
 
     return errorMessage;
 };
 
-
-function AuthForm() {
-  const [isUser, setIsUser] = useState(false);
-  
-
-  const [registerData, setRegisterData] = useState<RegisterData>({
-    name: '', email: '', phone: '', passwordHash: '', location: ''
+const AuthForm = () => {
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [formData, setFormData] = useState({ 
+    name: '', 
+    email: '', 
+    phone: '', 
+    passwordHash: ''
   });
 
-  const [loginData, setLoginData] = useState<LoginData>({
-    email: '', passwordHash: ''
-  });
-  
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleRegisterInput = (e: ChangeEvent<HTMLInputElement>) => {
-    setRegisterData({ ...registerData, [e.target.name]: e.target.value });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleLoginInput = (e: ChangeEvent<HTMLInputElement>) => {
-    setLoginData({ ...loginData, [e.target.name]: e.target.value });
-  };
-
-  const handleRegisterSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    try {
-      await API.post('/auth/register', registerData);
-      alert('Success! Please log in.');
-      setRegisterData({ name: '', email: '', phone: '', passwordHash: '', location: '' });
-      setIsUser(false);
-    } catch (err) {
-      
-      setError(getErrorMessage(err));
-    }
-  };
 
-  const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError('');
+    const endpoint = isSignUp ? '/auth/register' : '/auth/login';
+
     try {
+
+      const dataToSend = isSignUp 
+        ? formData 
+        : { email: formData.email, passwordHash: formData.passwordHash };
+
+      const { data } = await API.post(endpoint, dataToSend);
       
-      const { data } = await API.post<UserData>('/auth/login', loginData);
-      
-      login(data as any);
+      login(data); 
       navigate('/');
-
     } catch (err) {
-      
       setError(getErrorMessage(err));
     }
   };
-
-  const handleSubmit = isUser ? handleRegisterSubmit : handleLoginSubmit;
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-gradient-to-br from-[#2a2a2a] to-[#1c1c1c] to-black">
-      <form
-        className="flex flex-col md:flex-row justify-center items-center gap-12 p-10"
-        onSubmit={handleSubmit}
-      >
-        <div className="w-80 h-80 md:w-96 md:h-96 bg-[#1F1F1F] rounded-full flex flex-col justify-center items-center text-center shadow-2xl p-6 hover:scale-105 transition-all duration-300">
-          <div className="flex flex-col items-center gap-4">
-            <img
-              src="https://www.shutterstock.com/shutterstock/videos/1078496810/thumb/1.jpg?ip=x480"
-              alt="logo"
-              className="rounded-full w-20 h-20 border-4 border-white"
-            />
-            <p className="font-extrabold text-white text-3xl tracking-wide">SwapVerse</p>
-          </div>
-          <p className="text-white text-sm mt-6 leading-relaxed font-mono">
-            Swap It – Use It – Maintain It – Return It
-            <br />
-            <span className="font-bold text-2xl text-black">&</span>
-            <br />
-            Build Trust – Gain Score – Raise Dispute
-          </p>
+    <div className="relative min-h-screen w-full bg-black flex flex-col items-center justify-center">
+      <div className="relative z-10 w-full max-w-md p-8 space-y-6 bg-black/50 backdrop-blur-md border border-white/30 rounded-xl">
+        <div className="text-center text-white">
+          <h2 className="text-2xl font-bold">Welcome</h2>
+          <p className="text-gray-400">{isSignUp ? 'Create an account' : 'Sign in'}</p>
         </div>
-
-        <div className="w-80 h-80 md:w-96 md:h-96 bg-[#1F1F1F] rounded-full flex flex-col justify-center items-center shadow-2xl p-6 hover:scale-105 transition-all duration-300">
-          <p className="text-white font-bold text-lg mb-4">
-            {isUser ? "SIGN UP" : "SIGN IN"}
-          </p>
-
-          {isUser ? (
-            <div className="flex flex-col justify-evenly items-center w-60 gap-2">
-              <input name="name" value={registerData.name} onChange={handleRegisterInput} placeholder="Name" required className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60"/>
-              <input name="email" type="email" value={registerData.email} onChange={handleRegisterInput} placeholder="Email" required className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <input name="phone" value={registerData.phone} onChange={handleRegisterInput} placeholder="Phone" className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <input name="passwordHash" type="password" value={registerData.passwordHash} onChange={handleRegisterInput} placeholder="Password" required className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <input name="location" value={registerData.location} onChange={handleRegisterInput} placeholder="Location" className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <button type="submit" className="bg-black text-white font-bold px-4 py-2 rounded-md mt-2 hover:bg-white hover:text-black transition-all duration-200 cursor-pointer">
-                Register
-              </button>
-              <p onClick={() => setIsUser(false)} className="text-sm text-white mt-2 cursor-pointer hover:underline">
-                Already have an account? Sign In
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col justify-evenly items-center w-60 gap-2">
-              <input name="email" type="email" value={loginData.email} onChange={handleLoginInput} placeholder="Email" required className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <input name="passwordHash" type="password" value={loginData.passwordHash} onChange={handleLoginInput} placeholder="Password" required className="w-full px-3 py-1 rounded-md text-white shadow-2xl outline-none bg-black/60" />
-              <button type="submit" className="bg-black text-white font-bold px-4 py-2 rounded-md mt-2 hover:bg-white hover:text-black transition-all duration-200 cursor-pointer">
-                Login
-              </button>
-              <p onClick={() => setIsUser(true)} className="text-sm text-white mt-2 cursor-pointer hover:underline">
-                Don’t have an account? Sign Up
-              </p>
-            </div>
+        <div className="grid grid-cols-2 gap-2 bg-black/20 p-1 rounded-lg">
+          <button onClick={() => setIsSignUp(false)} className={`py-2 rounded-md ${!isSignUp ? 'bg-white text-black' : 'bg-transparent text-white'}`}>Sign In</button>
+          <button onClick={() => setIsSignUp(true)} className={`py-2 rounded-md ${isSignUp ? 'bg-white text-black' : 'bg-transparent text-white'}`}>Sign Up</button>
+        </div>
+        {error && <p className="text-red-500 text-center">{error}</p>}
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {isSignUp && (
+            <>
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-300">Name</label>
+                <input id="name" name="name" type="text" required value={formData.name} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white/5 border border-gray-600 rounded-md text-white" />
+              </div>
+              <div>
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-300">Phone</label>
+                <input id="phone" name="phone" type="text" required value={formData.phone} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white/5 border border-gray-600 rounded-md text-white" />
+              </div>
+            </>
           )}
-
-          {error && <p className="text-red-500 mt-2 text-sm max-w-xs text-center">{error}</p>}
-        </div>
-      </form>
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
+            <input id="email" name="email" type="email" required value={formData.email} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white/5 border border-gray-600 rounded-md text-white" />
+          </div>
+          <div>
+            <label htmlFor="passwordHash" className="block text-sm font-medium text-gray-300">Password</label>
+            <input id="passwordHash" name="passwordHash" type="password" required value={formData.passwordHash} onChange={handleChange} className="mt-1 block w-full px-3 py-2 bg-white/5 border border-gray-600 rounded-md text-white" />
+          </div>
+          <button type="submit" className="w-full py-3 px-4 rounded-md font-bold text-black bg-white hover:bg-gray-200">
+            {isSignUp ? 'Sign Up' : 'Sign In'}
+          </button>
+        </form>
+      </div>
     </div>
   );
-}
+};
 
 export default AuthForm;
