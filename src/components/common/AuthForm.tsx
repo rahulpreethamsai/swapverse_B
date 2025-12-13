@@ -10,9 +10,9 @@ interface UserData {
   name: string;
   email: string;
   token: string;
-  role: string;
-  kycStatus: string;
-  trust: number;
+  role: "admin" | "user";
+  kycStatus: "pending" | "verified" | "rejected";
+  trust: { score: number; totalRaters: number; incidents: number };
   badges: string[];
 }
 
