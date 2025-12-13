@@ -5,15 +5,12 @@ import API from "../../services/api";
 import { useNavigate } from "react-router-dom";
 import { AxiosError } from "axios"; 
 
+
 interface UserData {
   _id: string;
   name: string;
   email: string;
   token: string;
-  role: "admin" | "user";
-  kycStatus: "pending" | "verified" | "rejected";
-  trust: { score: number; totalRaters: number; incidents: number };
-  badges: string[];
 }
 
 interface RegisterData {
@@ -34,19 +31,25 @@ const getErrorMessage = (err: AxiosError | any): string => {
     let errorMessage = 'Failed to connect to the server or an unknown error occurred.';
 
     if (!responseData) {
+       
         return 'Network Error: Could not reach the server.';
     }
 
     if (typeof responseData === 'string') {
+        
         errorMessage = responseData;
     } else if (responseData && typeof responseData === 'object' && responseData.message) {
+        
         errorMessage = responseData.message;
     } else if (typeof responseData === 'object' && responseData !== null) {
+       
         const errorDetails = Object.values(responseData)
             .filter(value => typeof value === 'string' && value.length > 0)
-            .join(', ');
-        errorMessage = errorDetails || 'An unexpected validation error occurred.';
+            .join(' | ');
+       
+        errorMessage = errorDetails || 'An unexpected validation error occurred. Check browser console for details.';
     }
+
     return errorMessage;
 };
 
@@ -82,8 +85,9 @@ function AuthForm() {
       await API.post('/auth/register', registerData);
       alert('Success! Please log in.');
       setRegisterData({ name: '', email: '', phone: '', passwordHash: '', location: '' });
-      setIsUser(false); 
+      setIsUser(false);
     } catch (err) {
+      
       setError(getErrorMessage(err));
     }
   };
@@ -92,11 +96,14 @@ function AuthForm() {
     e.preventDefault();
     setError('');
     try {
+      
       const { data } = await API.post<UserData>('/auth/login', loginData);
-      login(data);
+      
+      login(data as any);
       navigate('/');
 
     } catch (err) {
+      
       setError(getErrorMessage(err));
     }
   };
@@ -119,11 +126,11 @@ function AuthForm() {
             <p className="font-extrabold text-white text-3xl tracking-wide">SwapVerse</p>
           </div>
           <p className="text-white text-sm mt-6 leading-relaxed font-mono">
-            Swap It - Use It - Maintain It - Return It
+            Swap It – Use It – Maintain It – Return It
             <br />
             <span className="font-bold text-2xl text-black">&</span>
             <br />
-            Build Trust - Gain Score - Raise Dispute
+            Build Trust – Gain Score – Raise Dispute
           </p>
         </div>
 
@@ -158,6 +165,7 @@ function AuthForm() {
               </p>
             </div>
           )}
+
           {error && <p className="text-red-500 mt-2 text-sm max-w-xs text-center">{error}</p>}
         </div>
       </form>
