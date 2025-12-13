@@ -1,22 +1,21 @@
-import  { createContext, useState, useEffect, useContext} from 'react';
+import { createContext, useState, useEffect, useContext} from 'react';
 import type { ReactNode } from 'react';
 
-interface UserData {
+interface User {
   _id: string;
   name: string;
   email: string;
-  token: string;
-  role?: "admin" | "user" | string;
+  role: "admin" | "user";
   phone?: string;
-  location?: string | { city: string }; 
-  kycStatus?: "pending" | "verified" | "rejected";
-  trust?: { score: number; totalRaters: number; incidents: number }; 
-  badges?: string[];
+  location?: { city: string };
+  kycStatus: "pending" | "verified" | "rejected";
+  trust: { score: number; totalRaters: number; incidents: number };
+  badges: string[];
 }
 
 interface AuthContextType {
-  user: UserData | null;
-  login: (userData: UserData) => void;
+  user: User | null;
+  login: (userData: User) => void;
   logout: () => void;
   isLoggedIn: boolean;
 }
@@ -28,23 +27,16 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<UserData | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
-      try {
-        
-        const parsedUser: UserData = JSON.parse(storedUser);
-        setUser(parsedUser);
-      } catch(e) {
-        console.error("Failed to parse user from localStorage", e);
-        localStorage.removeItem('user');
-      }
+      setUser(JSON.parse(storedUser) as User);
     }
   }, []);
 
-  const login = (userData: UserData) => {
+  const login = (userData: User) => {
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   };
@@ -63,10 +55,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-
   return context;
 };
