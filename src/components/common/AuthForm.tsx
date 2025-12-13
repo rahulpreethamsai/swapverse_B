@@ -3,6 +3,18 @@ import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import API from "../../services/api";
 import { useNavigate } from "react-router-dom";
+import { AxiosError } from "axios"; 
+
+interface UserData {
+  _id: string;
+  name: string;
+  email: string;
+  token: string;
+  role: string;
+  kycStatus: string;
+  trust: number;
+  badges: string[];
+}
 
 interface RegisterData {
   name: string;
@@ -16,6 +28,28 @@ interface LoginData {
   email: string;
   passwordHash: string;
 }
+
+const getErrorMessage = (err: AxiosError | any): string => {
+    const responseData = err.response?.data;
+    let errorMessage = 'Failed to connect to the server or an unknown error occurred.';
+
+    if (!responseData) {
+        return 'Network Error: Could not reach the server.';
+    }
+
+    if (typeof responseData === 'string') {
+        errorMessage = responseData;
+    } else if (responseData && typeof responseData === 'object' && responseData.message) {
+        errorMessage = responseData.message;
+    } else if (typeof responseData === 'object' && responseData !== null) {
+        const errorDetails = Object.values(responseData)
+            .filter(value => typeof value === 'string' && value.length > 0)
+            .join(', ');
+        errorMessage = errorDetails || 'An unexpected validation error occurred.';
+    }
+    return errorMessage;
+};
+
 
 function AuthForm() {
   const [isUser, setIsUser] = useState(false);
@@ -47,32 +81,23 @@ function AuthForm() {
     try {
       await API.post('/auth/register', registerData);
       alert('Success! Please log in.');
-      setIsUser(false);
-    } catch (err: any) {
-      const message = err.response?.data?.message;
-      setError(message);
-      }
+      setRegisterData({ name: '', email: '', phone: '', passwordHash: '', location: '' });
+      setIsUser(false); 
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   };
 
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     try {
-      const { data } = await API.post('/auth/login', loginData);
-      
-      localStorage.setItem('token', data.token);
-      API.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-      
-      const { data: meData } = await API.get('/auth/me');
-      
-
-      login(meData.user);
+      const { data } = await API.post<UserData>('/auth/login', loginData);
+      login(data);
       navigate('/');
 
-    } catch (err: any) {
-
-      const message = err.response?.data?.message;
-      setError(message);
+    } catch (err) {
+      setError(getErrorMessage(err));
     }
   };
 
@@ -94,11 +119,11 @@ function AuthForm() {
             <p className="font-extrabold text-white text-3xl tracking-wide">SwapVerse</p>
           </div>
           <p className="text-white text-sm mt-6 leading-relaxed font-mono">
-            Swap It – Use It – Maintain It – Return It
+            Swap It - Use It - Maintain It - Return It
             <br />
             <span className="font-bold text-2xl text-black">&</span>
             <br />
-            Build Trust – Gain Score – Raise Dispute
+            Build Trust - Gain Score - Raise Dispute
           </p>
         </div>
 
