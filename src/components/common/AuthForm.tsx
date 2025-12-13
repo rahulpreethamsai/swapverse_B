@@ -25,6 +25,7 @@ const SignUpSchema = Yup.object().shape({
   name: Yup.string()
     .min(2, 'Name is too short!')
     .max(50, 'Name is too long!')
+    .matches(/^[A-Za-z]+$/, 'Name can only contain letters (A-Z, a-z)')
     .required('Name is required'),
     
   email: Yup.string().email('Invalid email address').required('Email is required'),
