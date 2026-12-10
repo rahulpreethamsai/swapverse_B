@@ -1,73 +1,72 @@
-# React + TypeScript + Vite
+# SwapVerse
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Live Demo:** https://swapverse00.netlify.app/  
+**Repository:** https://github.com/rahulpreethamsai/swapverse_B
 
-Currently, two official plugins are available:
+## About This Project
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+SwapVerse is a marketplace-style web application that allows users to list items, discover items posted by others, and propose swaps or deposit-based exchanges.
 
-## React Compiler
+I developed the frontend using React, TypeScript, Vite and Tailwind CSS. The application includes authentication screens, item listings, search and filtering, item management, swap proposals, transaction dashboards, user profiles, reviews and dispute-related interfaces.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The application communicates with a backend through Axios-based API services and uses React Context for authentication state.
 
-## Expanding the ESLint configuration
+One of the main engineering challenges was coordinating multiple states and user interactions across item listings and swap lifecycles.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Future improvements include stronger mobile layouts, more consistent error and empty states, improved session handling, and further component-level refactoring.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Tech Stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- Axios
+- Formik and Yup
+- Framer Motion
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Features
+
+- User registration and login
+- Browse and search item listings
+- Category and status filtering
+- Sorting and pagination
+- Create, edit and delete item listings
+- Image upload and preview
+- Propose swaps and deposit-based exchanges
+- Manage swap transactions
+- Reviews and dispute-related workflows
+- User profiles
+
+## Run Locally
+
+Requirements: Node.js and npm.
+
+```bash
+git clone https://github.com/rahulpreethamsai/swapverse_B.git
+cd swapverse_B
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Create a production build:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build
 ```
+
+Preview the production build:
+
+```bash
+npm run preview
+```
+
+## Backend
+
+The frontend currently communicates with the deployed backend through the API service configuration in `src/services/api.ts`.
+
+The backend must be available for authentication, item management and swap-related API operations.
+
+
+Document any incomplete features, known bugs, or backend dependencies here. Do not describe unfinished functionality as production-ready.
